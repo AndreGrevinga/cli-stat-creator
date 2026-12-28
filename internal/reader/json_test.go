@@ -3,6 +3,8 @@ package reader
 import (
 	"cli-stat-creator/internal/stats"
 	"context"
+	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -55,6 +57,32 @@ func TestReadScoresFromFile(t *testing.T) {
 				{Player: stats.Player{Name: "alice", ID: 1}, Score: 100, Level: 1},
 			},
 			wantError: false,
+		},
+		{
+			name:    "unknown game and player fields are ignored",
+			content: `[{"player":{"name":"alice","id":1,"team":"blue"},"score":100,"level":1,"bonus":42}]`,
+			want: []stats.GameScore{
+				{Player: stats.Player{Name: "alice", ID: 1}, Score: 100, Level: 1},
+			},
+		},
+		{
+			name:    "Unicode player name",
+			content: `[{"player":{"name":"Zoë 李","id":2},"score":200,"level":2}]`,
+			want: []stats.GameScore{
+				{Player: stats.Player{Name: "Zoë 李", ID: 2}, Score: 200, Level: 2},
+			},
+		},
+		{
+			name:    "maximum int score",
+			content: fmt.Sprintf(`[{"player":{"name":"alice","id":1},"score":%d,"level":1}]`, math.MaxInt),
+			want: []stats.GameScore{
+				{Player: stats.Player{Name: "alice", ID: 1}, Score: math.MaxInt, Level: 1},
+			},
+		},
+		{
+			name:      "score exceeds maximum int",
+			content:   fmt.Sprintf(`[{"player":{"name":"alice","id":1},"score":%d,"level":1}]`, uint64(math.MaxInt)+1),
+			wantError: true,
 		},
 		{
 			name:      "invalid JSON format",
